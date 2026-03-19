@@ -10,7 +10,14 @@ import {
   Smile,
   Clock,
   Plus,
+  Trash2,
 } from 'lucide-react';
+import {
+  loadHistoryFromStorage,
+  saveHistoryToStorage,
+  getDefaultSampleHistory,
+  clearHistoryStorage,
+} from './historyStorage.js';
 
 // --- API Constants & Helpers ---
 // Google AI Studio（Gemini）の API キー: プロジェクト直下の .env に VITE_GEMINI_API_KEY= を設定（.env.example 参照）
@@ -157,38 +164,9 @@ async function generateSummary(chatHistory) {
 export default function App() {
   const [view, setView] = useState('home');
   const [history, setHistory] = useState(() => {
-    const today = new Date();
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
-
-    return [
-      {
-        id: '1',
-        date: yesterday.toLocaleDateString('ja-JP', {
-          year: 'numeric',
-          month: 'long',
-          day: 'numeric',
-          weekday: 'short',
-        }),
-        short_summary: '穏やかに過ごしつつ、少し疲れが残る日',
-        long_summary:
-          '全体的に落ち着いたペースで過ごせましたが、夕方にかけて少し疲れを感じたようです。無理をせず、リラックスする時間を取れたのが良かったポイントです。',
-        moods: ['穏やか', '少し疲れた'],
-        keywords: ['お茶', '散歩', 'リラックス'],
-        chat_log: [
-          { role: 'ai', text: '今日の1日を一言でいうと、どんな日でしたか？' },
-          { role: 'user', text: '今日は特に何もなくて、ふつうの日でした。' },
-          {
-            role: 'ai',
-            text: '穏やかなふつうの1日だったんですね。その中で、少しだけ気分が変わった瞬間などはありましたか？',
-          },
-          {
-            role: 'user',
-            text: '夕方にお茶を飲んでるときはホッとしました。でもちょっと疲れも出てきました。',
-          },
-        ],
-      },
-    ];
+    const saved = loadHistoryFromStorage();
+    if (saved !== null) return saved;
+    return getDefaultSampleHistory();
   });
 
   const [currentChat, setCurrentChat] = useState([]);
@@ -201,6 +179,10 @@ export default function App() {
   const chatEndRef = useRef(null);
 
   const MAX_TURNS = 4;
+
+  useEffect(() => {
+    saveHistoryToStorage(history);
+  }, [history]);
 
   useEffect(() => {
     if (view === 'chat' && chatEndRef.current) {
@@ -272,6 +254,20 @@ export default function App() {
   const openDetail = (record) => {
     setSelectedRecord(record);
     setView('detail');
+  };
+
+  const deleteRecord = (id) => {
+    if (!window.confirm('この記録を削除しますか？')) return;
+    setHistory((prev) => prev.filter((r) => r.id !== id));
+    setSelectedRecord(null);
+    setView('home');
+  };
+
+  const clearAllSavedHistory = () => {
+    if (!window.confirm('保存したすべての記録をこのブラウザから消します。よろしいですか？')) return;
+    if (!window.confirm('本当に消去しますか？（元に戻せません）')) return;
+    clearHistoryStorage();
+    setHistory([]);
   };
 
   const Header = ({ title, showBack, onBack }) => (
@@ -388,6 +384,17 @@ export default function App() {
               ))
             )}
           </div>
+        </div>
+
+        <div className="mt-8 px-4 pb-2 text-center">
+          <button
+            type="button"
+            onClick={clearAllSavedHistory}
+            className="text-xs text-gray-400 underline decoration-gray-300 hover:text-gray-600"
+          >
+            保存データをすべて消去
+          </button>
+          <p className="mt-1 text-[10px] text-gray-400">※このブラウザに保存されています</p>
         </div>
       </div>
 
@@ -530,10 +537,10 @@ export default function App() {
   );
 
   const DetailView = () => (
-    <div className="flex flex-col min-h-screen bg-gray-50">
+    <div className="flex min-h-screen flex-col bg-gray-50">
       <Header title={selectedRecord?.date || '記録詳細'} showBack onBack={() => setView('home')} />
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-6">
+      <div className="min-h-0 flex-1 overflow-y-auto p-4 pb-24 space-y-6">
         <div className="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
           {selectedRecord?.entryType === 'manual' && (
             <span className="inline-block text-[10px] text-gray-500 border border-gray-200 px-2 py-0.5 rounded mb-2">
@@ -585,6 +592,17 @@ export default function App() {
             ))}
           </div>
         </div>
+      </div>
+
+      <div className="border-t border-gray-200 bg-white p-4 shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
+        <button
+          type="button"
+          onClick={() => selectedRecord && deleteRecord(selectedRecord.id)}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-red-50 py-3 text-sm font-medium text-red-700 transition hover:bg-red-100"
+        >
+          <Trash2 size={18} aria-hidden />
+          この記録を削除
+        </button>
       </div>
     </div>
   );
