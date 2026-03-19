@@ -15,6 +15,9 @@ import {
 // --- API Constants & Helpers ---
 // Google AI Studio（Gemini）の API キー: プロジェクト直下の .env に VITE_GEMINI_API_KEY= を設定（.env.example 参照）
 const apiKey = import.meta.env.VITE_GEMINI_API_KEY ?? '';
+/** 数日の検証向け: 安定版 Flash（プレビュー名は廃止されやすい）— 公式のモデル一覧で確認: https://ai.google.dev/gemini-api/docs/models */
+const GEMINI_MODEL = 'gemini-2.5-flash';
+const geminiGenerateUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
 const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -76,7 +79,7 @@ async function generateChatReply(chatHistory) {
   if (!apiKey)
     return '（APIキーが設定されていないため、モックの返答です。少し印象に残ったことはありましたか？）';
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+  const url = `${geminiGenerateUrl}?key=${encodeURIComponent(apiKey)}`;
   const contents = chatHistory.map((msg) => ({
     role: msg.role === 'ai' ? 'model' : 'user',
     parts: [{ text: msg.text }],
@@ -113,7 +116,7 @@ async function generateSummary(chatHistory) {
     };
   }
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+  const url = `${geminiGenerateUrl}?key=${encodeURIComponent(apiKey)}`;
   const chatLogText = chatHistory.map((m) => `${m.role === 'ai' ? 'AI' : 'User'}: ${m.text}`).join('\n');
 
   const payload = {
