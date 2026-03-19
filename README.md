@@ -12,7 +12,33 @@ cp .env.example .env
 npm run dev
 ```
 
-ブラウザで **http://localhost:5173/** を開いてください。
+ターミナルに表示された URL を開いてください（例: **http://localhost:5173/** ）。
+
+### 起動できない・ページが開かないとき
+
+1. **フォルダ**  
+   必ずこのプロジェクトの直下で実行してください。  
+   `…/プロジェクト/hanasu-diary-react`（`package.json` がある場所）
+
+2. **初回・依存関係**  
+   ```bash
+   npm install
+   npm run dev
+   ```
+
+3. **ポート**  
+   `5173` が別アプリで使われていると、**5174 など別の番号**が表示されます。  
+   **ターミナルに出た URL をそのまま**ブラウザに貼ってください。
+
+4. **`localhost` がダメなとき**  
+   **http://127.0.0.1:5173/** を試してください（番号はターミナル表示に合わせる）。
+
+5. **エラーが出るとき**  
+   ターミナル全文をコピーして検索するか、開発者に共有すると原因が特定しやすいです。  
+   よくある例: `command not found: npm` → Node.js を [nodejs.org](https://nodejs.org/) から入れる。
+
+6. **OneDrive 上のフォルダ**  
+   同期の影響で遅い・失敗することがあります。問題が続く場合は `C:\dev\hanasu-diary-react` など **ローカルディスクにコピー**してから `npm install` / `npm run dev` を試してください。
 
 ## Google AI Studio（Gemini）について
 
